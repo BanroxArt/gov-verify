@@ -1,6 +1,6 @@
 # gov-verify
 
-> Is this government contact real? Check links, email senders, a saved page and what the caller said against the CISA .gov registry and the FTC's list of things a real government employee never asks for, and get a note a teller can read to the customer. Engineering checklist, not legal advice.
+> Is this government contact real? Check links, email senders, a saved page and a typed description or transcript of what the caller said against the CISA .gov registry and the FTC's list of things a real government employee never asks for, and get a note a teller can read to the customer. Engineering checklist, not legal advice.
 
 Built after the FTC's November 12, 2026 consumer alert on fake FTC websites and FTC impersonators, which says real FTC websites always end in .gov and that a real FTC employee will never say you have to "protect" your money by transferring it or giving someone cash. A .gov domain missing from the loaded registry file comes back unverified, never impostor. Standard library only; never fetches anything. Tested on synthetic data only.
 

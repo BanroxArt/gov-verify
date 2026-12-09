@@ -91,7 +91,7 @@ RULES: tuple[ScriptRule, ...] = (
             rf"\b(buy|bought|deposit\w*|convert\w*|send|sent)\b{_NEAR}\b(bitcoin|btc|crypto\w*|usdt|tether)\b",
             rf"\bqr code\b{_NEAR}\b(wallet|bitcoin|crypto\w*)\b",
         ),
-        (Q["crypto_atm"], Q["crypto_never"], Q["gov_giftcards"]),
+        (Q["btm_never"], Q["gov_giftcards"]),
         "No government agency will demand that you buy or pay with cryptocurrency, "
         "or send you to a crypto ATM.",
     ),

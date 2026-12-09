@@ -1,6 +1,7 @@
 """The note a teller or support agent reads to the customer.
 
-Short sentences, no rule codes, and the FTC's own words where they exist.
+Short sentences for reading aloud, no rule codes. Some lines follow an FTC sentence
+closely; others are written for the desk. Sources are not named in the note.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ _TELLER = {
     "so it is not a federal agency's site or email.",
     "GV-HOST-USERINFO": "That link is written to look like a government address, "
     "but it opens a different site.",
+    "GV-HOST-BACKSLASH": "That link is written to look like a government address, "
+    "but it opens a different site. A backslash in a web address ends the site name.",
     "GV-BRAND-OFFGOV": "The page uses an agency's name or seal, but it is not on a .gov address. "
     "Scammers copy the FTC's name, logo and design.",
     "GV-FORM-OFFGOV": "Do not enter your Social Security number, ID or bank details on that page.",

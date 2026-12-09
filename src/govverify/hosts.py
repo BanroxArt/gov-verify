@@ -37,6 +37,26 @@ BUILTIN_MULTI = frozenset(
 )  # fmt: skip
 
 _DOTS = str.maketrans({"\u3002": ".", "\uff0e": ".", "\uff61": "."})
+# Characters that NFKC compatibility-maps to a string containing "." but that
+# UTS #46 lists as disallowed: the dot leaders U+2024..U+2026, U+FE19 and
+# U+FE30, small full stop U+FE52, the digit-full-stop forms U+2488..U+249B and
+# U+1F100, and the square abbreviations U+33C2, U+33C7 and U+33D8. Browsers
+# refuse a host with one of these. Mapping them with NFKC would invent label
+# separators (U+2025, two-dot leader, becomes ".."), so such a host is
+# reported as unreadable instead. The three full stops in _DOTS are mapped by
+# UTS #46 and stay.
+_COMPAT_DOTS = frozenset(
+    chr(c)
+    for c in (*range(0x2024, 0x2027), *range(0x2488, 0x249C), 0x33C2, 0x33C7, 0x33D8,
+              0xFE19, 0xFE30, 0xFE52, 0x1F100)
+)  # fmt: skip
+# Forbidden domain code points (WHATWG URL Standard). A host that contains one,
+# literally or through percent-decoding ("%5C", "%40", "%2F"), is not a host a
+# browser will open.
+_FORBIDDEN_HOST = frozenset(
+    [chr(c) for c in range(0x21)]
+    + [chr(0x7F), "#", "%", "/", ":", "<", ">", "?", "@", "[", "\\", "]", "^", "|"]
+)
 _SPECIAL = ("http", "https", "ws", "wss", "ftp")
 _SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 _NUMERIC_LAST = re.compile(r"^(0x[0-9a-f]*|[0-9]+)$")
@@ -130,6 +150,8 @@ class Host:
     port: int | None = None
     is_ip: bool = False
     notes: tuple[str, ...] = field(default_factory=tuple)
+    # Path and query as a browser reads them ("\" counted as "/"), "" for a bare host.
+    rest: str = ""
 
     @property
     def labels(self) -> list[str]:
@@ -154,6 +176,7 @@ class Host:
             "port": self.port,
             "is_ip": self.is_ip,
             "notes": list(self.notes),
+            "rest": self.rest,
         }
 
 
@@ -165,21 +188,53 @@ def refang(s: str) -> tuple[str, bool]:
     return out, out != s
 
 
+def _ascii_digits(s: str) -> bool:
+    """True for a non-empty run of ASCII digits. ``str.isdigit`` also accepts "\u00b2"."""
+    return bool(s) and s.isascii() and s.isdigit()
+
+
+def _label_start(labels: list[str], k: int) -> int:
+    """Index of the label ``k`` places from the end, moved left over empty labels.
+
+    If the label right before the cut is empty, the piece after the cut starts
+    with ".", and ``host.endswith("." + piece)`` is false.
+    """
+    i = max(len(labels) - k, 0)
+    while i > 0 and labels[i] == "":
+        i -= 1
+    return i
+
+
 def registrable_of(host: str, psl: SuffixList | None = None) -> tuple[str, str]:
-    """``(registrable, suffix)`` for an ASCII host."""
-    labels = [x for x in host.split(".") if x]
-    if not labels:
+    """``(registrable, suffix)`` for an ASCII host.
+
+    Empty labels stay in, so both results are suffixes of ``host`` on a label
+    boundary. Browsers accept a host such as ``a..b.com``; IDNA rejects it.
+    The public suffix length is counted over the non-empty labels.
+    """
+    labels = host.split(".")
+    if not any(labels):
         return "", ""
     if labels[-1] == "gov":
-        return ".".join(labels[-2:]), "gov"
+        return ".".join(labels[_label_start(labels, 2) :]), "gov"
+    named = [x for x in labels if x]
     if psl is not None:
-        n = psl.suffix_len(labels)
+        n = psl.suffix_len(named)
     else:
-        n = 2 if len(labels) >= 2 and ".".join(labels[-2:]) in BUILTIN_MULTI else 1
-    suffix = ".".join(labels[-n:])
-    if len(labels) <= n:
+        n = 2 if len(named) >= 2 and ".".join(named[-2:]) in BUILTIN_MULTI else 1
+    seen = 0
+    k = 0
+    for x in reversed(labels):
+        k += 1
+        if x:
+            seen += 1
+            if seen == n:
+                break
+    si = _label_start(labels, k)
+    suffix = ".".join(labels[si:])
+    if not any(labels[:si]):
         return ".".join(labels), suffix
-    return ".".join(labels[-(n + 1) :]), suffix
+    return ".".join(labels[_label_start(labels, k + 1) :]), suffix
 
 
 def parse(raw: str, psl: SuffixList | None = None) -> Host:
@@ -195,17 +250,30 @@ def parse(raw: str, psl: SuffixList | None = None) -> Host:
         notes.append("defanged")
     m = _SCHEME.match(s)
     scheme = m.group(1).lower() if m else ""
-    if not m or "://" not in s[: m.end() + 3]:
+    if m and scheme in _SPECIAL:
+        # Special schemes: the authority starts after the colon and any run of
+        # "/" and "\". "https:evil.example", "https:/\evil.example" and
+        # "https:\\evil.example" all open evil.example in a browser.
+        rest = s[m.end() :].lstrip("/\\")
+        if "\\" in rest:
+            # Browsers treat "\" like "/" in http(s) URLs; Python's urlsplit does not.
+            rest = rest.replace("\\", "/")
+            notes.append("backslash_as_slash")
+        s = scheme + "://" + rest
+    elif not m or "://" not in s[: m.end() + 3]:
         # No scheme, or "mailto:"-like. Treat what is left as an authority.
         s = "http://" + (s[m.end() :] if m and scheme == "mailto" else s).lstrip("/")
         scheme = "http"
-    if scheme in _SPECIAL and "\\" in s:
-        # Browsers treat "\" like "/" in http(s) URLs; Python's urlsplit does not.
-        head, _, tail = s.partition("://")
-        s = head + "://" + tail.replace("\\", "/")
-        notes.append("backslash_as_slash")
+    url_rest = ""
     try:
-        netloc = urlsplit(s).netloc
+        parts = urlsplit(s)
+        netloc = parts.netloc
+        if "://" in s:
+            url_rest = parts.path
+            if parts.query:
+                url_rest += "?" + parts.query
+            if parts.fragment:
+                url_rest += "#" + parts.fragment
     except ValueError:
         netloc = ""
     userinfo, at, hostport = netloc.rpartition("@")
@@ -215,14 +283,18 @@ def parse(raw: str, psl: SuffixList | None = None) -> Host:
         notes.append("userinfo")
     port: int | None = None
     if hostport.startswith("["):
-        hostpart, _, rest = hostport[1:].partition("]")
-        if rest.startswith(":") and rest[1:].isdigit():
-            port = int(rest[1:])
+        hostpart, closed, after = hostport[1:].partition("]")
+        if not closed or (after and not (after.startswith(":") and _ascii_digits(after[1:]))):
+            # "[...]" not closed, or junk after it: not an IP literal a browser accepts.
+            notes.append("bad_ip_literal")
+            return Host(raw, "", "", "", "", userinfo, None, False, tuple(notes), url_rest)
+        if after.startswith(":"):
+            port = int(after[1:])
     else:
         hostpart, colon, p = hostport.rpartition(":")
         if not colon:
             hostpart = hostport
-        elif p.isdigit():
+        elif _ascii_digits(p):
             port = int(p)
         elif p:
             hostpart = hostport
@@ -230,21 +302,28 @@ def parse(raw: str, psl: SuffixList | None = None) -> Host:
         hostpart = unquote(hostpart, errors="strict")
     except UnicodeDecodeError:
         notes.append("bad_percent_encoding")
+    if _COMPAT_DOTS.intersection(hostpart):
+        # Compatibility characters that would turn into "." or ".." under NFKC.
+        notes.append("disallowed_dot")
+        return Host(raw, "", "", "", "", userinfo, port, False, tuple(notes), url_rest)
     host = unicodedata.normalize("NFKC", hostpart).translate(_DOTS).casefold()
+    if not hostport.startswith("[") and _FORBIDDEN_HOST.intersection(host):
+        notes.append("forbidden_in_host")
+        return Host(raw, "", "", "", "", userinfo, port, False, tuple(notes), url_rest)
     if host.endswith("."):
         host = host.rstrip(".")
         notes.append("trailing_dot")
     if not host:
-        return Host(raw, "", "", "", "", userinfo, port, False, (*notes, "no_host"))
+        return Host(raw, "", "", "", "", userinfo, port, False, (*notes, "no_host"), url_rest)
     try:
         ip = ipaddress.ip_address(host)
-        return Host(raw, str(ip), str(ip), str(ip), "", userinfo, port, True, tuple(notes))
+        return Host(raw, str(ip), str(ip), str(ip), "", userinfo, port, True, tuple(notes), url_rest)
     except ValueError:
         pass
     labels = host.split(".")
     if _NUMERIC_LAST.match(labels[-1]):
         notes.append("numeric_host")
-        return Host(raw, host, host, host, "", userinfo, port, True, tuple(notes))
+        return Host(raw, host, host, host, "", userinfo, port, True, tuple(notes), url_rest)
     ascii_labels: list[str] = []
     uni_labels: list[str] = []
     for label in labels:
@@ -275,4 +354,5 @@ def parse(raw: str, psl: SuffixList | None = None) -> Host:
         port=port,
         is_ip=False,
         notes=tuple(dict.fromkeys(notes)),
+        rest=url_rest,
     )

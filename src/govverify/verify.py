@@ -21,8 +21,10 @@ and what the customer was told. Dispositions, worst first:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import unquote
 
 from . import mailcheck, script
 from .agencies import Agency, AgencyMatcher
@@ -112,6 +114,23 @@ class Checker:
 
     # -- hosts -------------------------------------------------------------
 
+    def _gov_names_in(self, text: str) -> list[str]:
+        """Host-like pieces of a path or query that are .gov or built around a .gov name."""
+        text = unquote(text)
+        out: list[str] = []
+        for piece in re.split(r"[^\w.\-]+", text):
+            piece = piece.strip(".-_").lower()
+            if "." not in piece:
+                continue
+            cand = parse(piece, self.psl)
+            if not cand.host or cand.is_ip:
+                continue
+            gov = cand.is_gov and (self.registry is None or cand.registrable in self.registry)
+            strong_lookalike = not cand.is_gov and any(hit.strong for hit in self.seeds.check(cand))
+            if (gov or strong_lookalike) and cand.host not in out:
+                out.append(cand.host)
+        return out
+
     def _host(self, role: str, h: Host, claimed: list[Agency], out: list[Finding]) -> bool:
         """Findings for one host. Returns True when it looks like government."""
         subj = f"{role}: {h.raw.strip()[:120]}"
@@ -130,6 +149,24 @@ class Checker:
             )
             return False
         govish = False
+        if "backslash_as_slash" in h.notes and role not in ("from", "reply_to"):
+            shown = self._gov_names_in(h.rest)
+            if shown:
+                govish = True
+                names = ", ".join(shown)
+                out.append(
+                    Finding(
+                        "GV-HOST-BACKSLASH",
+                        "high",
+                        f"A backslash ends the host here, because browsers read '\\' as '/' in http(s) "
+                        f"URLs (WHATWG URL Standard). The browser goes to {h.host or 'no host'}; "
+                        f"{names} is in the path, where it reads like the site. A parser that keeps "
+                        f"the backslash, as Python's urlsplit does, can report {names} as the host.",
+                        subj,
+                        {"host": h.host, "shown_in_path": shown, "rest": h.rest[:200]},
+                        (Q["alert_gov"],),
+                    )
+                )
         if h.userinfo and role != "from" and role != "reply_to" and "." in h.userinfo:
             inner = parse(h.userinfo, self.psl)
             fake = inner.is_gov or bool(self.seeds.check(inner))

@@ -164,3 +164,99 @@ def test_unicode_labels_round_trip(s: str) -> None:
     if h.host and not h.is_ip and "idna_invalid" not in h.notes:
         assert h.host.isascii()
         assert parse(h.host).host == h.host
+
+
+# Compatibility dots, forbidden host characters, scheme slashes ----------------
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "0\u2025A",  # U+2025 TWO DOT LEADER, NFKC ".."
+        "https://0\u2025a.com/",
+        "https://a\u2024b.com/",  # U+2024 ONE DOT LEADER
+        "https://a\u2026b.com/",  # U+2026 HORIZONTAL ELLIPSIS
+        "https://a\ufe52b.com/",  # U+FE52 SMALL FULL STOP
+        "https://a\ufe30b.com/",  # U+FE30 vertical two-dot leader
+        "https://a\u2488b.com/",  # U+2488 DIGIT ONE FULL STOP
+        "https://a\u33c2b.com/",  # U+33C2 SQUARE AM
+    ],
+)
+def test_compat_dots_are_not_turned_into_label_separators(raw: str) -> None:
+    h = parse(raw)
+    assert h.host == ""
+    assert h.registrable == ""
+    assert "disallowed_dot" in h.notes
+
+
+@pytest.mark.parametrize("dot", ["\u3002", "\uff0e", "\uff61"])
+def test_uts46_full_stops_still_count_as_dots(dot: str) -> None:
+    h = parse(f"https://ftc{dot}gov/")
+    assert h.host == "ftc.gov"
+    assert h.registrable == "ftc.gov"
+
+
+def test_regression_two_dot_leader_property() -> None:
+    # The input hypothesis shrank to when test_parse_never_raises failed.
+    h = parse("0\u2025A")
+    assert (
+        not (h.registrable and not h.is_ip) or h.host == h.registrable or h.host.endswith("." + h.registrable)
+    )
+
+
+@pytest.mark.parametrize("raw", ["a..b.com", "0..a", "a...b.com", ".a.com", "https://reportfraud..ftc.gov/"])
+def test_literal_empty_labels_keep_suffix_property(raw: str) -> None:
+    # Browsers accept "a..b.com"; the registrable domain must stay a suffix of the host.
+    h = parse(raw)
+    assert h.host
+    assert h.host == h.registrable or h.host.endswith("." + h.registrable)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://evil.example%5c%40reportfraud.ftc.gov",
+        "https://a%2Fb.example/",
+        "https://a%5Cb.example/",
+        "https://a%20b.example/",
+    ],
+)
+def test_percent_decoded_forbidden_characters(raw: str) -> None:
+    h = parse(raw)
+    assert h.host == ""
+    assert "forbidden_in_host" in h.notes
+
+
+def test_percent_decoded_dot_is_still_a_dot() -> None:
+    assert parse("https://ftc.gov%2erefunds.example.com/").host == "ftc.gov.refunds.example.com"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://evil.example\\@reportfraud.ftc.gov",
+        "https://evil.example\\/reportfraud.ftc.gov",
+        "https://evil.example/\\reportfraud.ftc.gov",
+        "https://evil.example\\%40reportfraud.ftc.gov",
+        "https:/\\evil.example\\@reportfraud.ftc.gov",
+        "https:\\\\evil.example\\@reportfraud.ftc.gov",
+        "https:evil.example\\@reportfraud.ftc.gov",
+        "http://evil.example\\@reportfraud.ftc.gov",
+    ],
+)
+def test_backslash_variants_end_the_host(raw: str) -> None:
+    h = parse(raw)
+    assert h.host == "evil.example"
+    assert "reportfraud.ftc.gov" in h.rest
+
+
+@pytest.mark.parametrize("raw", ["-:\u00b2", "https://a.example:\u00b2/", "http://[2001:db8::1]:\u00b2/"])
+def test_superscript_port_never_raises(raw: str) -> None:
+    # str.isdigit() is true for U+00B2, but int() rejects it.
+    h = parse(raw)
+    assert h.port is None
+
+
+def test_ascii_port_still_parsed() -> None:
+    assert parse("https://a.example:8080/").port == 8080
+    assert parse("http://[2001:db8::1]:8080/").port == 8080

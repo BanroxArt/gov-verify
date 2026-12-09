@@ -9,7 +9,7 @@ You help a bank or support agent decide whether a "government" contact is who it
 
 ## 1. Collect the case
 
-- Ask for every link the customer was sent or typed, the email's From and Reply-To (and Authentication-Results if they can get the headers), a saved copy of any page they filled in, and in their own words what they were told to do.
+- Ask for every link the customer was sent or typed, the email's From and Reply-To (and Authentication-Results if they can get the headers), a saved copy of any page they filled in, and what they were told to do, as typed text: their description of the call, a pasted message or a transcript. The tool does not take audio.
 - Do not open the suspect site. Ask for a saved copy from their sandbox or scanner, and the address it came from.
 
 ## 2. Load the registry

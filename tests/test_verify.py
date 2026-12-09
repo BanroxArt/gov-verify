@@ -154,3 +154,50 @@ def test_json_round_trip(checker: Checker) -> None:
     j = json.loads(json.dumps(r.to_json()))
     assert j["disposition"] == "impostor_likely"
     assert all(q["url"].startswith("https://") for f in j["findings"] for q in f["quotes"])
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example\\@reportfraud.ftc.gov",
+        "https://evil.example\\/reportfraud.ftc.gov",
+        "https://evil.example/\\reportfraud.ftc.gov",
+        "https://evil.example\\%40reportfraud.ftc.gov",
+        "https:/\\evil.example\\@reportfraud.ftc.gov",
+        "https:\\\\evil.example\\@reportfraud.ftc.gov",
+    ],
+)
+def test_backslash_disguise_is_impostor_likely(checker: Checker, url: str) -> None:
+    r = checker.check(Case(urls=[url]))
+    assert r.disposition == "impostor_likely"
+    f = next(f for f in r.findings if f.rule == "GV-HOST-BACKSLASH")
+    assert f.severity == "high"
+    assert f.evidence["host"] == "evil.example"
+    assert f.evidence["shown_in_path"] == ["reportfraud.ftc.gov"]
+    assert "urlsplit" in f.message
+    assert "opens a different site" in r.note
+
+
+def test_userinfo_and_backslash_forms_agree(checker: Checker) -> None:
+    a = checker.check(Case(urls=["https://reportfraud.ftc.gov@evil.example/"]))
+    b = checker.check(Case(urls=["https://evil.example\\@reportfraud.ftc.gov"]))
+    assert a.disposition == b.disposition == "impostor_likely"
+
+
+def test_backslash_with_gov_host_is_not_flagged(checker: Checker) -> None:
+    r = checker.check(Case(urls=["https://reportfraud.ftc.gov\\@evil.example"]))
+    assert not any(f.rule == "GV-HOST-BACKSLASH" for f in r.findings)
+    assert r.disposition == "consistent"
+
+
+def test_encoded_backslash_before_at_is_userinfo(checker: Checker) -> None:
+    # "%5C" is not a slash; the literal "@" separates user info from the host.
+    r = checker.check(Case(urls=["https://evil.example%5C" + "@" + "reportfraud.ftc.gov"]))
+    assert any(f.rule == "GV-HOST-USERINFO" for f in r.findings)
+    assert not any(f.rule == "GV-HOST-BACKSLASH" for f in r.findings)
+
+
+def test_encoded_backslash_and_encoded_at_is_not_consistent(checker: Checker) -> None:
+    r = checker.check(Case(urls=["https://evil.example%5c%40reportfraud.ftc.gov"]))
+    assert r.disposition == "unverified"
+    assert any(f.rule == "GV-HOST-INVALID" for f in r.findings)

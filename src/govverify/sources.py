@@ -58,12 +58,12 @@ SOURCES: dict[str, Source] = {
         "2026-06",
         "https://consumer.ftc.gov/consumer-alerts/2026/06/real-ftc-employee-wont-text-you-their-photo-id-verify-their-identity",
     ),
-    "ftc-crypto": Source(
-        "ftc-crypto",
-        "What To Know About Cryptocurrency and Scams",
-        "Federal Trade Commission, Consumer Advice",
-        "",
-        "https://consumer.ftc.gov/articles/what-know-about-cryptocurrency-and-scams",
+    "ftc-btm": Source(
+        "ftc-btm",
+        "Bitcoin ATMs: A payment portal for scammers",
+        "Federal Trade Commission, Consumer Protection Data Spotlight",
+        "2024-08",
+        "https://www.ftc.gov/news-events/data-visualizations/data-spotlight/2024/09/bitcoin-atms-payment-portal-scammers",
     ),
     "dotgov": Source(
         "dotgov",
@@ -149,12 +149,11 @@ Q: dict[str, Quote] = {
         "A real FTC employee won\u2019t claim to help you recover money you lost in a scam and ask you to pay them, move your money into an account they specify, or give them your financial information.",
     ),
     "photo_reverse": Quote("ftc-photoid", "try to cancel or reverse the transaction as soon as you can."),
-    "crypto_atm": Quote(
-        "ftc-crypto",
-        "Some scammers even stay on the phone with you as they direct you to a cryptocurrency ATM and give step-by-step instruction on how to insert money and convert it to cryptocurrency.",
-    ),
-    "crypto_never": Quote(
-        "ftc-crypto", "And they will never demand that you buy or pay with cryptocurrency."
+    "btm_never": Quote(
+        "ftc-btm",
+        "Don\u2019t believe anyone who says you need to use a Bitcoin ATM, buy gift cards, or move money "
+        "to protect it or fix a problem. Real businesses and government agencies will never do that "
+        "\u2013 and anyone who asks is a scammer.",
     ),
     "dotgov_full": Quote(
         "dotgov", "This repository contains the official, full list of registered domains in the .gov zone."
