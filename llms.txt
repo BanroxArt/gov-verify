@@ -1,0 +1,27 @@
+# gov-verify
+
+> Is this government contact real? Check links, email senders, a saved page and what the caller said against the CISA .gov registry and the FTC's list of things a real government employee never asks for, and get a note a teller can read to the customer. Engineering checklist, not legal advice.
+
+Built after the FTC's November 12, 2026 consumer alert on fake FTC websites and FTC impersonators, which says real FTC websites always end in .gov and that a real FTC employee will never say you have to "protect" your money by transferring it or giving someone cash. A .gov domain missing from the loaded registry file comes back unverified, never impostor. Standard library only; never fetches anything. Tested on synthetic data only.
+
+Built and maintained by Art Akopian, CEO of Banrox (https://banrox.com).
+
+## Docs
+
+- [README.md](https://github.com/BanroxArt/gov-verify/blob/main/README.md): Rules, host parsing, look-alike tests, limits.
+- [docs/sources.md](https://github.com/BanroxArt/gov-verify/blob/main/docs/sources.md): Primary sources, capture dates, registry licence.
+- [SKILL.md](https://github.com/BanroxArt/gov-verify/blob/main/SKILL.md): Agent skill for checking a government contact.
+
+## Source
+
+- [verify.py](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/verify.py): The GV rules and dispositions.
+- [hosts.py](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/hosts.py): Browser-style URL parsing and registrable domains.
+- [lookalike.py](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/lookalike.py): Look-alike tests against .gov domains and portals.
+- [script.py](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/script.py): Script rules with the FTC sentences they rest on.
+- [sources.py](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/sources.py): Exact quotes and source URLs.
+- [data/agencies.toml](https://github.com/BanroxArt/gov-verify/blob/main/src/govverify/data/agencies.toml): Reviewed agency and portal list.
+
+## Optional
+
+- [examples/cases.jsonl](https://github.com/BanroxArt/gov-verify/blob/main/examples/cases.jsonl): Twelve synthetic cases, one per path.
+- [CHANGELOG](https://github.com/BanroxArt/gov-verify/blob/main/CHANGELOG.md): Notable changes.

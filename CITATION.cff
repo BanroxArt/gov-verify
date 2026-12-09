@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using these metadata.
+type: software
+title: gov-verify
+abstract: >-
+  Check whether a government contact is real: links, email senders, a saved page and what the caller
+  said, against the CISA .gov registry and the FTC's list of things a real government employee never
+  asks for. Engineering checklist, not legal advice.
+authors:
+  - family-names: Akopian
+    given-names: Art
+    affiliation: Banrox Inc.
+    email: opensource@banrox.com
+    orcid: "https://orcid.org/0009-0005-9105-2459"
+repository-code: https://github.com/BanroxArt/gov-verify
+license: MIT
+version: 0.1.0
+date-released: 2026-12-09
+keywords:
+  - fraud
+  - impersonation
+  - government-impostor
+  - phishing
+  - dotgov
+  - ftc
+  - scam-intervention

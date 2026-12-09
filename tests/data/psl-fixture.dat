@@ -1,0 +1,9 @@
+// Synthetic Public Suffix List for tests. Same syntax as public_suffix_list.dat.
+com
+org
+example
+co.example
+*.wild.example
+!keep.wild.example
+// ===BEGIN PRIVATE DOMAINS===
+pages.example

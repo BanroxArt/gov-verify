@@ -1,0 +1,12 @@
+{"id": "real-portal", "url": "https://reportfraud.ftc.gov/"}
+{"id": "unlisted-gov", "url": "https://records.examplecity-unlisted.gov/"}
+{"id": "userinfo-trick", "url": "https://reportfraud.ftc.gov@collect.example.invalid/form"}
+{"id": "gov-inside", "url": "https://ftc.gov.refunds.example.com/claim"}
+{"id": "concat", "url": "https://reportfraudftc.example.org/"}
+{"id": "agency-email-off-gov", "from": "Federal Trade Commission <refunds@ftc-refunds.example>", "reply_to": "agent.recovery@mail.example.net", "agency": "FTC"}
+{"id": "cloned-page", "page_file": "pages/reportfraud-clone.html", "page_url": "https://reportfraud-ftc.example/"}
+{"id": "real-page", "page_file": "pages/consumer-portal-gov.html", "page_url": "https://consumer.ftc.gov/"}
+{"id": "news-article", "page_file": "pages/news-article.html", "page_url": "https://news.example/fake-gov-sites"}
+{"id": "script", "text": "Caller said he was an FTC agent. Told her to take out cash and hand it to a courier, then buy gold bars to protect her savings. He sent a picture of his badge and said not to tell anyone at the bank."}
+{"id": "crypto-atm", "agency": "SSA", "text": "They said her Social Security number was suspended and she had to put the money in a bitcoin ATM and scan the QR code to the wallet they gave."}
+{"id": "no-agency", "text": "Customer wants to withdraw cash for a used car purchase."}

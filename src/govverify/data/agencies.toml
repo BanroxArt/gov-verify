@@ -1,0 +1,136 @@
+# Reviewed list of federal agencies and reporting portals that impostors use.
+#
+# names:   how the agency is written out (matched as whole words on pages,
+#          display names and scripts)
+# short:   short names matched only as whole hostname tokens ("ftc-refund")
+#          or with a filler word ("ftcrefund"), never as a substring
+# labels:  distinctive portal words matched as substrings and within a small
+#          edit distance in non-.gov hostnames
+# hosts:   official hostnames; every registrable part is in the CISA .gov
+#          registry (current-federal.csv) as of the date in docs/sources.md
+# orgs:    the registry's Organization or Suborganization name for this agency
+#
+# Generic words ("fraud", "justice", "medicare", "investor") are left out of
+# labels on purpose: plenty of honest sites use them. They are still caught
+# when written next to "gov" (fraud-gov.example, fraudgov.example).
+
+[[agency]]
+key = "ftc"
+names = ["Federal Trade Commission"]
+short = ["ftc"]
+labels = ["reportfraud", "identitytheft"]
+hosts = ["ftc.gov", "reportfraud.ftc.gov", "consumer.ftc.gov", "identitytheft.gov", "consumer.gov"]
+orgs = ["Federal Trade Commission"]
+report = "ReportFraud.ftc.gov"
+
+[[agency]]
+key = "ic3"
+names = ["Internet Crime Complaint Center"]
+short = ["ic3"]
+labels = []
+hosts = ["ic3.gov"]
+orgs = ["Internet Crime Complaint Center"]
+
+[[agency]]
+key = "fbi"
+names = ["Federal Bureau of Investigation"]
+short = ["fbi"]
+labels = []
+hosts = ["fbi.gov", "ic3.gov"]
+orgs = ["Federal Bureau of Investigation", "Internet Crime Complaint Center"]
+
+[[agency]]
+key = "cfpb"
+names = ["Consumer Financial Protection Bureau"]
+short = ["cfpb"]
+labels = ["consumerfinance"]
+hosts = ["consumerfinance.gov"]
+orgs = ["Consumer Financial Protection Bureau"]
+
+[[agency]]
+key = "ssa"
+names = ["Social Security Administration"]
+short = ["ssa"]
+labels = ["socialsecurity"]
+hosts = ["ssa.gov", "oig.ssa.gov"]
+orgs = ["Social Security Administration"]
+
+[[agency]]
+key = "irs"
+names = ["Internal Revenue Service"]
+short = ["irs"]
+labels = []
+hosts = ["irs.gov"]
+orgs = ["Internal Revenue Service"]
+
+[[agency]]
+key = "treasury"
+names = ["Department of the Treasury", "U.S. Treasury", "US Treasury"]
+short = []
+labels = ["treasury", "treasurydirect"]
+hosts = ["treasury.gov", "treasurydirect.gov"]
+orgs = ["Department of the Treasury"]
+
+[[agency]]
+key = "fraudgov"
+names = []
+short = []
+labels = []
+hosts = ["fraud.gov"]
+orgs = []
+
+[[agency]]
+key = "usagov"
+names = []
+short = []
+labels = []
+hosts = ["usa.gov"]
+orgs = []
+
+[[agency]]
+key = "sec"
+names = ["Securities and Exchange Commission"]
+short = ["sec"]
+labels = []
+hosts = ["sec.gov", "investor.gov"]
+orgs = ["Securities and Exchange Commission"]
+
+[[agency]]
+key = "fdic"
+names = ["Federal Deposit Insurance Corporation"]
+short = ["fdic"]
+labels = []
+hosts = ["fdic.gov"]
+orgs = ["Federal Deposit Insurance Corporation"]
+
+[[agency]]
+key = "occ"
+names = ["Office of the Comptroller of the Currency", "Comptroller of the Currency"]
+short = ["occ"]
+labels = []
+hosts = ["occ.gov"]
+orgs = ["Office of the Comptroller of the Currency"]
+
+[[agency]]
+key = "fincen"
+names = ["Financial Crimes Enforcement Network"]
+short = ["fincen"]
+labels = []
+hosts = ["fincen.gov"]
+orgs = ["Financial Crimes Enforcement Network"]
+
+[[agency]]
+key = "secretservice"
+names = ["United States Secret Service", "U.S. Secret Service", "Secret Service"]
+short = ["usss"]
+labels = ["secretservice"]
+hosts = ["secretservice.gov"]
+orgs = ["United States Secret Service"]
+
+[[agency]]
+key = "doj"
+names = ["Department of Justice"]
+short = ["doj", "usdoj"]
+labels = []
+hosts = ["justice.gov", "usdoj.gov"]
+orgs = ["Department of Justice"]
