@@ -62,7 +62,7 @@ SOURCES: dict[str, Source] = {
         "ftc-btm",
         "Bitcoin ATMs: A payment portal for scammers",
         "Federal Trade Commission, Consumer Protection Data Spotlight",
-        "2024-08",
+        "2024-09-03",
         "https://www.ftc.gov/news-events/data-visualizations/data-spotlight/2024/09/bitcoin-atms-payment-portal-scammers",
     ),
     "dotgov": Source(

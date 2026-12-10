@@ -114,10 +114,17 @@ class Checker:
 
     # -- hosts -------------------------------------------------------------
 
-    def _gov_names_in(self, text: str) -> list[str]:
-        """Host-like pieces of a path or query that are .gov or built around a .gov name."""
+    def _gov_names_in(self, text: str) -> list[tuple[str, str]]:
+        """Host-like pieces of a path or query that end in .gov or are built around a .gov name.
+
+        Returns ``(name, kind)`` pairs. ``kind`` is ``"gov"`` when the name ends in
+        .gov, whether or not a loaded registry lists it, and ``"lookalike"`` when it
+        is not a .gov name but is a strong look-alike of one (``ftc.gov.evil.example``,
+        ``ftc-gov.example``).
+        """
         text = unquote(text)
-        out: list[str] = []
+        out: list[tuple[str, str]] = []
+        seen: set[str] = set()
         for piece in re.split(r"[^\w.\-]+", text):
             piece = piece.strip(".-_").lower()
             if "." not in piece:
@@ -125,10 +132,15 @@ class Checker:
             cand = parse(piece, self.psl)
             if not cand.host or cand.is_ip:
                 continue
-            gov = cand.is_gov and (self.registry is None or cand.registrable in self.registry)
-            strong_lookalike = not cand.is_gov and any(hit.strong for hit in self.seeds.check(cand))
-            if (gov or strong_lookalike) and cand.host not in out:
-                out.append(cand.host)
+            if cand.is_gov:
+                kind = "gov"
+            elif any(hit.strong for hit in self.seeds.check(cand)):
+                kind = "lookalike"
+            else:
+                continue
+            if cand.host not in seen:
+                seen.add(cand.host)
+                out.append((cand.host, kind))
         return out
 
     def _host(self, role: str, h: Host, claimed: list[Agency], out: list[Finding]) -> bool:
@@ -149,21 +161,34 @@ class Checker:
             )
             return False
         govish = False
-        if "backslash_as_slash" in h.notes and role not in ("from", "reply_to"):
+        if "backslash_as_slash" in h.notes and role not in ("from", "reply_to") and not h.is_gov:
+            # The real host is not .gov and a backslash pushes a .gov name, or a
+            # look-alike of one, into the path. That is a disguise on its own, so the
+            # registry is not consulted for the name in the path.
             shown = self._gov_names_in(h.rest)
             if shown:
                 govish = True
-                names = ", ".join(shown)
+                names = ", ".join(name for name, _ in shown)
+                described = ", ".join(
+                    f"{name} ({'a name ending in .gov' if kind == 'gov' else 'a look-alike of a .gov name'})"
+                    for name, kind in shown
+                )
+                verb = "is" if len(shown) == 1 else "are"
                 out.append(
                     Finding(
                         "GV-HOST-BACKSLASH",
                         "high",
                         f"A backslash ends the host here, because browsers read '\\' as '/' in http(s) "
                         f"URLs (WHATWG URL Standard). The browser goes to {h.host or 'no host'}; "
-                        f"{names} is in the path, where it reads like the site. A parser that keeps "
-                        f"the backslash, as Python's urlsplit does, can report {names} as the host.",
+                        f"{described} {verb} in the path, where it reads like the site. A parser that "
+                        f"keeps the backslash, as Python's urlsplit does, can report {names} as the host.",
                         subj,
-                        {"host": h.host, "shown_in_path": shown, "rest": h.rest[:200]},
+                        {
+                            "host": h.host,
+                            "shown_in_path": [name for name, _ in shown],
+                            "shown_kinds": [kind for _, kind in shown],
+                            "rest": h.rest[:200],
+                        },
                         (Q["alert_gov"],),
                     )
                 )

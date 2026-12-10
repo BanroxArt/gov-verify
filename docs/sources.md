@@ -1,6 +1,6 @@
 # Sources
 
-Every rule quotes one of the pages below. The exact sentences are in `src/govverify/sources.py`, with curly quotes and dashes as published. All pages were read on December 9, 2026. Requests from our build machine to consumer.ftc.gov got HTTP 404 for the article pages and 403 for the home page, so the FTC pages were read from Internet Archive captures; the capture time is given for each (UTC, from the archive's timestamp).
+Every rule quotes one of the pages below. The exact sentences are in `src/govverify/sources.py`, with curly quotes and dashes as published. The citations below are the canonical FTC URLs. On the morning of December 9, 2026 (about 9:44 AM PT) the FTC pages answered HTTP 200 from our build machine, and the quotes were checked against those saved copies. From about 8:57 PM PT the same machine gets HTTP 404 for the FTC URLs; checked again at 11:10 PM PT on December 9, 2026, all six FTC URLs below still returned 404. The Bitcoin ATM Data Spotlight quote was checked against an Internet Archive capture from December 7, 2026 (08:34:33 UTC). Where an entry below gives an Internet Archive capture time, it is UTC, from the archive's timestamp.
 
 ## Federal Trade Commission
 
@@ -24,9 +24,9 @@ Every rule quotes one of the pages below. The exact sentences are in `src/govver
   https://consumer.ftc.gov/consumer-alerts/2026/06/real-ftc-employee-wont-text-you-their-photo-id-verify-their-identity
   Capture 2026-09-25 11:06:11 UTC. Badge and ID photos, contact by text or WhatsApp, recovery offers.
 
-- **Bitcoin ATMs: A payment portal for scammers.** FTC Consumer Protection Data Spotlight, August 2024.
+- **Bitcoin ATMs: A payment portal for scammers.** FTC Consumer Protection Data Spotlight, September 3, 2024 (byline: "By Emma Fletcher September 3, 2024"; the page's `article:published_time` metadata says 2024-08-14, and the byline date is used here).
   https://www.ftc.gov/news-events/data-visualizations/data-spotlight/2024/09/bitcoin-atms-payment-portal-scammers
-  Internet Archive capture 2026-10-27 06:48:28 UTC. GV-SCRIPT-CRYPTO carries its line "Real businesses and government agencies will never do that", about anyone who says "you need to use a Bitcoin ATM".
+  Internet Archive capture 2026-12-07 08:34:33 UTC. GV-SCRIPT-CRYPTO carries its line "Real businesses and government agencies will never do that", about anyone who says "you need to use a Bitcoin ATM".
   This replaces "What To Know About Cryptocurrency and Scams" (https://consumer.ftc.gov/articles/what-know-about-cryptocurrency-and-scams). That article's URL returned HTTP 404 on December 9, 2026, and the latest Internet Archive capture of it, 2026-11-26 23:44:37 UTC, is also a 404. Its last capture with content is 2025-08-18 23:07:15 UTC, so the two sentences quoted from it before could no longer be checked against a current FTC page.
 
 ## CISA .gov registry

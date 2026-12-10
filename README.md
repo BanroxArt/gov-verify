@@ -90,7 +90,7 @@ Hosts (every URL, the page URL, the From and Reply-To domains, and any absolute 
 | GV-LOOKALIKE | high / warn | non-.gov host built around a .gov domain or portal (below) |
 | GV-NOT-GOV | warn | not .gov and not a look-alike |
 | GV-HOST-USERINFO | high / warn | `https://reportfraud.ftc.gov@other.example/` style links |
-| GV-HOST-BACKSLASH | high | `https://other.example\@reportfraud.ftc.gov` style links: a backslash ends the host, and a .gov name or strong look-alike is in the path |
+| GV-HOST-BACKSLASH | high | `https://other.example\@reportfraud.ftc.gov` style links: a backslash ends the host, the host is not .gov, and a name ending in .gov (listed in the registry or not) or a strong look-alike is in the path |
 | GV-HOST-SCRIPT | warn | a label mixes writing systems |
 | GV-HOST-IDN | info | internationalised name, shown in both forms |
 | GV-HOST-INVALID | warn | no host, an IP address, or a host with a character browsers refuse (a forbidden code point, or a compatibility dot such as U+2025) |
@@ -136,7 +136,7 @@ Case: GV-NO-ANCHOR (warn) when nothing could be checked.
 Scam links are written to be misread, and Python's `urlsplit` does not read them the way a browser does. The parser follows the WHATWG URL rules where it matters:
 
 - Tabs and newlines inside the URL are dropped; leading and trailing spaces and controls are trimmed.
-- For http(s) and the other special schemes, `\` is a path separator, including between the scheme and the host: `https:/\other.example/` opens other.example. `https://other.example\@reportfraud.ftc.gov/` opens other.example, with `@reportfraud.ftc.gov/` as the path; `urlsplit` alone would say ftc.gov. GV-HOST-BACKSLASH (high) fires when a `.gov` name, or a strong look-alike, sits in that path.
+- For http(s) and the other special schemes, `\` is a path separator, including between the scheme and the host: `https:/\other.example/` opens other.example. `https://other.example\@reportfraud.ftc.gov/` opens other.example, with `@reportfraud.ftc.gov/` as the path; `urlsplit` alone would say ftc.gov. GV-HOST-BACKSLASH (high) fires when the host the browser goes to is not .gov and a name ending in `.gov`, or a strong look-alike of a .gov name, sits in that path. A name ending in `.gov` counts whether or not the registry file lists it, so `https://other.example\@notreal-agency-xyz.gov` is flagged with a registry loaded. The finding says which kind each name in the path is: `notreal-agency-xyz.gov` is "a name ending in .gov", and `ftc.gov.evil.example` is "a look-alike of a .gov name". If the host the browser goes to is itself .gov, as in `https://reportfraud.ftc.gov\@irs.gov`, the rule does not fire.
 - The host is percent-decoded before it is checked. If the decoded host contains a character no browser allows in a host (`%5C`, `%2F`, `%40`, a space), the input comes back as GV-HOST-INVALID.
 - Compatibility characters that NFKC would turn into dots, such as U+2025 TWO DOT LEADER (`‥` becomes `..`) and U+2026 HORIZONTAL ELLIPSIS, are disallowed by UTS #46, and browsers refuse them. They are not mapped; the host comes back as GV-HOST-INVALID with the note `disallowed_dot`. The full stops that UTS #46 does map (U+3002, U+FF0E, U+FF61) still count as dots.
 - The last `@` in the authority ends the user info. `https://reportfraud.ftc.gov@collect.example.invalid/` opens collect.example.invalid, and GV-HOST-USERINFO says so.

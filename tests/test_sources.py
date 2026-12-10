@@ -34,3 +34,11 @@ def test_ftc_alert_facts_quoted() -> None:
     assert "$3.5 billion" in Q["alert_reports"].text
     assert "more than 30 FTC imposter websites" in Q["alert_removals"].text
     assert "ReportFraud.ftc.gov" in Q["alert_gov"].text
+
+
+def test_bitcoin_atm_spotlight_uses_byline_date() -> None:
+    # The byline reads "By Emma Fletcher September 3, 2024"; the page metadata says 2024-08-14.
+    assert SOURCES["ftc-btm"].date == "2024-09-03"
+    docs = (ROOT / "docs" / "sources.md").read_text(encoding="utf-8")
+    assert "September 3, 2024" in docs
+    assert "August 2024" not in docs

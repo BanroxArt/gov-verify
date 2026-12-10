@@ -201,3 +201,82 @@ def test_encoded_backslash_and_encoded_at_is_not_consistent(checker: Checker) ->
     r = checker.check(Case(urls=["https://evil.example%5c%40reportfraud.ftc.gov"]))
     assert r.disposition == "unverified"
     assert any(f.rule == "GV-HOST-INVALID" for f in r.findings)
+
+
+def _backslash(checker: Checker, url: str) -> list:
+    return [f for f in checker.check(Case(urls=[url])).findings if f.rule == "GV-HOST-BACKSLASH"]
+
+
+@pytest.mark.parametrize("checker_name", ["checker", "bare_checker"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example\\@notreal-agency-xyz.gov",
+        "https://evil.example\\@notreal-agency-xyz.gov/",
+        "https://evil.example\\/notreal-agency-xyz.gov",
+        "https://evil.example\\@energy.gov",
+        "https:\\\\evil.example\\@notreal-agency-xyz.gov",
+    ],
+)
+def test_backslash_fires_for_unlisted_gov_name_in_path(
+    request: pytest.FixtureRequest, checker_name: str, url: str
+) -> None:
+    # A .gov name in the path is a disguise whether or not a loaded registry lists it.
+    checker: Checker = request.getfixturevalue(checker_name)
+    r = checker.check(Case(urls=[url]))
+    assert r.disposition == "impostor_likely"
+    f = next(f for f in r.findings if f.rule == "GV-HOST-BACKSLASH")
+    assert f.severity == "high"
+    assert f.evidence["host"] == "evil.example"
+    assert f.evidence["shown_kinds"] == ["gov"]
+    assert "(a name ending in .gov)" in f.message
+
+
+@pytest.mark.parametrize("checker_name", ["checker", "bare_checker"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example\\@ftc.gov.evil.example",
+        "https://evil.example\\@irs.gov.evil.example",
+        "https://evil.example\\@ftc-gov.example",
+    ],
+)
+def test_backslash_lookalike_in_path_is_called_a_lookalike(
+    request: pytest.FixtureRequest, checker_name: str, url: str
+) -> None:
+    checker: Checker = request.getfixturevalue(checker_name)
+    found = _backslash(checker, url)
+    assert len(found) == 1
+    f = found[0]
+    assert f.evidence["shown_kinds"] == ["lookalike"]
+    assert "(a look-alike of a .gov name)" in f.message
+    assert "(a name ending in .gov)" not in f.message
+
+
+def test_backslash_mixed_path_describes_each_name(checker: Checker) -> None:
+    found = _backslash(checker, "https://evil.example\\@ftc.gov.evil.example\\@irs.gov")
+    assert len(found) == 1
+    f = found[0]
+    assert f.evidence["shown_in_path"] == ["ftc.gov.evil.example", "irs.gov"]
+    assert f.evidence["shown_kinds"] == ["lookalike", "gov"]
+    assert (
+        "ftc.gov.evil.example (a look-alike of a .gov name), irs.gov (a name ending in .gov) are" in f.message
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://reportfraud.ftc.gov\\@irs.gov",
+        "https://reportfraud.ftc.gov\\@evil.example",
+        "https://irs.gov\\evil.example/",
+    ],
+)
+def test_backslash_is_not_flagged_when_the_real_host_is_gov(checker: Checker, url: str) -> None:
+    # The browser goes to a .gov host, so the path cannot be dressing the link up as one.
+    assert _backslash(checker, url) == []
+    assert checker.check(Case(urls=[url])).disposition == "consistent"
+
+
+def test_backslash_with_no_gov_name_in_path_is_not_flagged(checker: Checker) -> None:
+    assert _backslash(checker, "https://evil.example\\login/") == []
